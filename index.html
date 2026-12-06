@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parser AI Real Estate</title>
+  <style>
+    :root { color-scheme: light; --ink:#10233f; --blue:#2563eb; --paper:#f6f8fc; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--paper); color:var(--ink); }
+    main { max-width: 880px; margin: 0 auto; padding: 48px 20px; }
+    .card { background:white; border:1px solid #dde5f0; border-radius:16px; padding:28px; box-shadow:0 12px 30px #10233f10; }
+    h1 { margin-top:0; }
+    label { display:block; font-weight:700; margin-top:18px; }
+    input, textarea, select { width:100%; padding:12px; margin-top:8px; border:1px solid #bdc8d8; border-radius:8px; font:inherit; }
+    textarea { min-height:180px; resize:vertical; }
+    button { margin-top:18px; padding:12px 18px; border:0; border-radius:8px; background:var(--blue); color:white; font-weight:700; cursor:pointer; }
+    #result { margin-top:18px; white-space:pre-wrap; background:#edf4ff; border-radius:8px; padding:14px; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>Агент объявлений недвижимости</h1>
+    <p>Инструмент ранжирует предварительно проверенные сообщества и помогает подготовить объявление. Он не выполняет автоматическую рассылку.</p>
+    <label for="country">Страна (код ISO)</label>
+    <input id="country" value="ES" maxlength="2">
+    <label for="keywords">Ключевые слова</label>
+    <input id="keywords" value="аренда недвижимость">
+    <label for="ad">Текст объявления</label>
+    <textarea id="ad" placeholder="Опишите объект и добавьте понятный способ связи..."></textarea>
+    <button id="check" type="button">Проверить объявление</button>
+    <div id="result" hidden></div>
+  </section>
+</main>
+<script>
+  const check = document.querySelector('#check');
+  const ad = document.querySelector('#ad');
+  const result = document.querySelector('#result');
+  check.addEventListener('click', () => {
+    const text = ad.value.trim();
+    const issues = [];
+    if (text.length < 30) issues.push('Объявление слишком короткое; добавьте проверяемую информацию.');
+    if (text.length > 4000) issues.push('Сократите объявление до 4000 символов.');
+    if (!text.split('').some(char => /\d/.test(char))) issues.push('Укажите цену или площадь, если они применимы.');
+    if (!/https?:\/\/|тел|контакт/i.test(text)) issues.push('Добавьте разрешённый способ связи или ссылку.');
+    result.hidden = false;
+    result.textContent = issues.length ? 'Нужно проверить:\n• ' + issues.join('\n• ') : 'Базовая проверка пройдена. Перед публикацией проверьте правила группы и получите разрешение администратора.';
+  });
+</script>
+</body>
+</html>
