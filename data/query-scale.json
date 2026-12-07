@@ -1,0 +1,12 @@
+{
+  "scale": 5,
+  "appliesTo": "each existing country-language-segment-city query set",
+  "strategy": "Generate up to five distinct query variants from the same terms and location",
+  "variants": {
+    "1": "site:facebook.com/groups (TERMS) \"LOCATION\"",
+    "2": "site:facebook.com/groups (TERMS) \"LOCATION\" -rental -sale",
+    "3": "site:facebook.com/groups (TERMS) \"LOCATION\" (community OR group)",
+    "4": "site:facebook.com/groups (TERMS) \"LOCATION\" (expats OR locals OR residents)",
+    "5": "site:facebook.com/groups (TERMS) \"LOCATION\" (announcements OR classifieds OR housing)"
+  }
+}
