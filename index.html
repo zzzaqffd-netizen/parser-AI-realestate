@@ -34,6 +34,18 @@
         <div class="checklist"><label class="checkrow"><input type="checkbox" id="truth"> Цена, характеристики и условия проверены</label><label class="checkrow"><input type="checkbox" id="permission"> Правила сообщества разрешают такое объявление</label><label class="checkrow"><input type="checkbox" id="law"> Я проверил применимые требования к рекламе</label></div>
         <button class="primary" id="copy" type="button">Скопировать черновик</button><button class="secondary" id="save" type="button">Сохранить локально</button><div class="feedback" id="feedback" role="status"></div>
       </section>
+      <section class="panel form-panel" id="autopost-panel"><h2>Автопостинг (API)</h2><p class="sub">Публикация черновика в Telegram, Facebook Page и Instagram через <code>/api/autopost</code>.</p>
+        <div class="checklist">
+          <label class="checkrow"><input type="checkbox" class="ap-platform" value="telegram" checked> Telegram</label>
+          <label class="checkrow"><input type="checkbox" class="ap-platform" value="facebook"> Facebook Page</label>
+          <label class="checkrow"><input type="checkbox" class="ap-platform" value="instagram"> Instagram</label>
+        </div>
+        <label class="label" for="ap-chat-id">Telegram Chat ID (из TELEGRAM_ALLOWED_CHAT_IDS)</label><input class="field" id="ap-chat-id" placeholder="-1001234567890">
+        <label class="label" for="ap-image-url">URL изображения (обязательно для Instagram)</label><input class="field" id="ap-image-url" placeholder="https://example.com/photo.jpg">
+        <label class="label" for="ap-link">Ссылка к посту (опционально для Facebook)</label><input class="field" id="ap-link" placeholder="https://...">
+        <button class="primary" id="autopost-btn" type="button">Опубликовать сейчас</button>
+        <div class="feedback" id="ap-feedback" role="status"></div>
+      </section>
       <section class="panel how"><h3>Как разместить безопасно</h3><ol><li>Откройте поиск группы и убедитесь, что это нужное сообщество.</li><li>Прочитайте актуальные правила и объявления модераторов.</li><li>Скопируйте черновик, добавьте его вручную и проверьте перед отправкой.</li><li>Не публикуйте повторно, если правила запрещают рекламу или требуют согласования.</li></ol></section>
     </aside>
   </div>
@@ -54,6 +66,21 @@
   function draft(){const property=document.querySelector('#property').value.trim();const country=document.querySelector('#country').value;return `${property?property+' — ':''}${country}\n\n${ad.value.trim()}`.trim();}
   document.querySelector('#copy').addEventListener('click',async()=>{const text=draft();const checks=['truth','permission','law'].every(id=>document.querySelector('#'+id).checked);const feedback=document.querySelector('#feedback');if(!ad.value.trim()){feedback.textContent='Сначала добавьте текст объявления.';return;}if(!checks){feedback.textContent='Проверьте все три пункта перед копированием.';return;}try{await navigator.clipboard.writeText(text);feedback.textContent='Черновик скопирован. Публикация не выполняется.';}catch{feedback.textContent='Не удалось скопировать: проверьте разрешение браузера на буфер обмена.';}});
   document.querySelector('#save').addEventListener('click',()=>{localStorage.setItem('estate-reach-draft-v1',ad.value);document.querySelector('#feedback').textContent='Черновик сохранён только в этом браузере.';});
+  document.querySelector('#autopost-btn').addEventListener('click',async()=>{
+    const apFeedback=document.querySelector('#ap-feedback');
+    const checks=['truth','permission','law'].every(id=>document.querySelector('#'+id).checked);
+    const platforms=[...document.querySelectorAll('.ap-platform:checked')].map(el=>el.value);
+    if(!ad.value.trim()){apFeedback.textContent='Сначала добавьте текст объявления.';return;}
+    if(!checks){apFeedback.textContent='Отметьте все три пункта проверки выше.';return;}
+    if(!platforms.length){apFeedback.textContent='Выберите хотя бы одну платформу.';return;}
+    apFeedback.textContent='Отправка...';
+    try{
+      const res=await fetch('/api/autopost',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({platforms,text:draft(),chat_id:document.querySelector('#ap-chat-id').value.trim(),image_url:document.querySelector('#ap-image-url').value.trim(),link:document.querySelector('#ap-link').value.trim(),approved:true})});
+      const data=await res.json();
+      if(!data.results){apFeedback.textContent=data.error||'Ошибка публикации.';return;}
+      apFeedback.textContent=Object.entries(data.results).map(([p,r])=>r.ok?`${p}: опубликовано`:`${p}: ${r.error}`).join(' | ');
+    }catch(err){apFeedback.textContent='Ошибка сети при обращении к /api/autopost.';}
+  });
   draw();
 </script>
 </body>
