@@ -7,7 +7,6 @@ const TARGET_COUNTRIES = new Set([
   'US','AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE',
   'IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'
 ]);
-const MAX_PER_JURISDICTION = 40;
 const MIN_POPULATION = 5000;
 const OUTPUT = path.resolve('data/cities-us-eu.json');
 
@@ -20,28 +19,25 @@ try {
   execFileSync('unzip', ['-q', zipPath, 'cities5000.txt', '-d', tempDir]);
 
   const text = await fs.readFile(path.join(tempDir, 'cities5000.txt'), 'utf8');
-  const byJurisdiction = new Map();
+  const cities = [];
   for (const line of text.split(/\r?\n/)) {
     if (!line) continue;
     const col = line.split('\t');
     const country = col[8];
     const population = Number(col[14]) || 0;
     if (!TARGET_COUNTRIES.has(country) || population < MIN_POPULATION) continue;
-    const city = {
+    cities.push({
       name: col[1], country_code: country, state_code: country === 'US' ? col[10] : '',
       admin1: col[10] || '', population
-    };
-    const jurisdiction = country === 'US' ? `US-${city.state_code}` : country;
-    if (!byJurisdiction.has(jurisdiction)) byJurisdiction.set(jurisdiction, []);
-    byJurisdiction.get(jurisdiction).push(city);
+    });
   }
 
-  const cities = [...byJurisdiction.values()]
-    .flatMap(items => items.sort((a, b) => b.population - a.population).slice(0, MAX_PER_JURISDICTION))
-    .sort((a, b) => a.country_code.localeCompare(b.country_code) || b.population - a.population || a.name.localeCompare(b.name));
+  cities.sort((a, b) => a.country_code.localeCompare(b.country_code) ||
+    (a.state_code || a.admin1).localeCompare(b.state_code || b.admin1) ||
+    b.population - a.population || a.name.localeCompare(b.name));
   await fs.mkdir(path.dirname(OUTPUT), { recursive: true });
   await fs.writeFile(OUTPUT, `${JSON.stringify(cities, null, 2)}\n`);
-  console.log(`Wrote ${cities.length} cities (up to ${MAX_PER_JURISDICTION} per US state/EU country; population >= ${MIN_POPULATION}) to ${OUTPUT}`);
+  console.log(`Wrote all ${cities.length} GeoNames cities with population >= ${MIN_POPULATION} in the US and EU to ${OUTPUT}`);
 } finally {
   await fs.rm(tempDir, { recursive: true, force: true });
 }
